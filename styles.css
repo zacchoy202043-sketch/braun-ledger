@@ -183,6 +183,7 @@ body {
   font-size: clamp(30px, 9.5vw, 42px);
   font-weight: 400;
   cursor: pointer;
+  touch-action: manipulation;
   transition: background 0.07s ease;
 }
 
@@ -208,6 +209,7 @@ body {
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  touch-action: manipulation;
   transition: transform 0.08s ease, filter 0.1s ease, background 0.15s ease;
 }
 
