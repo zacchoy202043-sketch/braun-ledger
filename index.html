@@ -3,107 +3,104 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#1f1f1d" />
+  <meta name="theme-color" content="#ffffff" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="ET66 記帳" />
-  <title>ET66 總資產記帳</title>
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="總資產記帳" />
+  <title>總資產記帳</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <div class="device-shell" id="app">
-    <!-- Top LCD Display Module (Braun ET66 Bezel) -->
-    <header class="lcd-section">
-      <div class="lcd-bezel" id="lcdBezel" role="button" tabindex="0" aria-label="總資產顯示，點擊查看流水帳">
-        <div class="lcd-screen">
-          <div class="lcd-meta-row">
-            <span class="lcd-mode-badge" id="lcdModeLabel">TOTAL ASSET</span>
-            <span class="lcd-sub-info" id="lcdSubInfo">本月 0</span>
-          </div>
-          <div class="lcd-main-wrap">
-            <div class="lcd-digits" id="lcdDigits">0</div>
-          </div>
-          <div class="lcd-preview-row" id="lcdPreviewRow">
-            <span class="lcd-preview-text" id="lcdPreviewText">就緒 · 講或打一句即記帳</span>
-          </div>
-        </div>
+    <!-- Top Pure White Display -->
+    <header class="display-area" id="displayArea" role="button" tabindex="0" aria-label="總資產顯示，點擊可打字記帳">
+      <div class="display-top-row">
+        <span class="display-label" id="displayLabel">This month <span class="month-val" id="monthVal">0</span></span>
+        <span class="display-status" id="displayStatus"></span>
+      </div>
+      <div class="display-digits-wrap">
+        <div class="display-digits" id="displayDigits">0</div>
       </div>
     </header>
 
-    <!-- Middle Control Strip: Iconic Green & Red Braun Buttons + Quick Natural Language Input -->
-    <section class="control-strip">
-      <div class="indicator-group">
-        <div class="indicator-item">
-          <button type="button" class="btn-dot btn-green" id="btnVoice" aria-label="語音記帳" title="廣東話語音記帳"></button>
-          <span class="dot-symbol dot-filled" aria-hidden="true"></span>
-          <span class="dot-caption">講</span>
-        </div>
-        <div class="indicator-item">
-          <button type="button" class="btn-dot btn-red" id="btnQuickUndo" aria-label="撤銷上一筆" title="一鍵撤銷"></button>
-          <span class="dot-symbol dot-hollow" aria-hidden="true"></span>
-          <span class="dot-caption">撤銷</span>
-        </div>
+    <!-- Main 4x6 Full-Bleed Grid -->
+    <main class="calc-grid" id="keypad" aria-label="記帳鍵盤">
+      <!-- Row 1: L, A, S, IN/OUT -->
+      <div class="cell cell-circle">
+        <button type="button" class="circle-btn circle-black" id="btnLog" aria-label="流水帳 (LOG)">L</button>
+      </div>
+      <div class="cell cell-circle">
+        <button type="button" class="circle-btn circle-black" id="btnAdj" aria-label="對數校正 (ADJ)">A</button>
+      </div>
+      <div class="cell cell-circle">
+        <button type="button" class="circle-btn circle-black" id="btnStat" aria-label="統計 (STAT)">S</button>
+      </div>
+      <div class="cell cell-circle">
+        <button type="button" class="circle-btn circle-orange" id="btnModeToggle" aria-label="切換收入或支出">OUT</button>
       </div>
 
+      <!-- Row 2: 7, 8, 9, ÷ -->
+      <button type="button" class="cell cell-key" data-digit="7">7</button>
+      <button type="button" class="cell cell-key" data-digit="8">8</button>
+      <button type="button" class="cell cell-key" data-digit="9">9</button>
+      <button type="button" class="cell cell-key" data-op="/">÷</button>
+
+      <!-- Row 3: 4, 5, 6, x -->
+      <button type="button" class="cell cell-key" data-digit="4">4</button>
+      <button type="button" class="cell cell-key" data-digit="5">5</button>
+      <button type="button" class="cell cell-key" data-digit="6">6</button>
+      <button type="button" class="cell cell-key" data-op="*">x</button>
+
+      <!-- Row 4: 1, 2, 3, - -->
+      <button type="button" class="cell cell-key" data-digit="1">1</button>
+      <button type="button" class="cell cell-key" data-digit="2">2</button>
+      <button type="button" class="cell cell-key" data-digit="3">3</button>
+      <button type="button" class="cell cell-key" data-op="-">-</button>
+
+      <!-- Row 5: 0, ., =, + -->
+      <button type="button" class="cell cell-key" data-digit="0">0</button>
+      <button type="button" class="cell cell-key" data-digit=".">.</button>
+      <button type="button" class="cell cell-key" data-action="eval">=</button>
+      <button type="button" class="cell cell-key" data-op="+">+</button>
+
+      <!-- Row 6: S (講), W (撤銷), [Blank / Tap to type], ↵ (確認) -->
+      <div class="cell cell-circle">
+        <button type="button" class="circle-btn circle-green" id="btnVoice" aria-label="語音記帳 (講)">S</button>
+      </div>
+      <div class="cell cell-circle">
+        <button type="button" class="circle-btn circle-orange" id="btnUndo" aria-label="撤銷 (W)">W</button>
+      </div>
+      <button type="button" class="cell cell-blank" id="btnTypeTrigger" aria-label="打字記帳"></button>
+      <button type="button" class="cell cell-key cell-enter" data-action="commit" aria-label="確認記帳">
+        <svg viewBox="0 0 40 40" width="38" height="38" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+          <path d="M31 10 V25 H11" />
+          <path d="M17 19 L10 25 L17 31" />
+        </svg>
+      </button>
+    </main>
+
+    <!-- Quick Natural Language Text Input Overlay (Slides down under display when triggered) -->
+    <div class="nl-bar hidden" id="nlBar">
       <form class="nl-form" id="nlForm" autocomplete="off">
         <input
           type="text"
           id="nlInput"
           class="nl-input"
-          placeholder="打一句：食飯68 / 收200"
+          placeholder="打一句：食飯用咗68蚊 / 收200..."
           enterkeyhint="done"
           aria-label="自然語言記帳輸入框"
         />
-        <button type="submit" class="nl-send" id="nlSend" aria-label="送出">↵</button>
+        <button type="submit" class="nl-submit">記帳</button>
+        <button type="button" class="nl-close" id="nlClose" aria-label="關閉">✕</button>
       </form>
-    </section>
+    </div>
 
-    <!-- Top Function Row: 5 Sage-Green Braun Buttons -->
-    <section class="func-row" aria-label="記帳功能鍵">
-      <button type="button" class="key key-sage" id="btnLog">LOG</button>
-      <button type="button" class="key key-sage" id="btnAdj">ADJ</button>
-      <button type="button" class="key key-sage" id="btnStat">STAT</button>
-      <button type="button" class="key key-sage" id="btnModeToggle" title="切換支出或收入模式">支出</button>
-      <button type="button" class="key key-sage" id="btnSet">SET</button>
-    </section>
-
-    <!-- Main 5x4 Calculator Keypad (Exact Braun ET66 Color Coding) -->
-    <main class="keypad-grid" id="keypad" aria-label="數字鍵盤">
-      <!-- Row 1 -->
-      <button type="button" class="key key-brown key-small" data-action="note" id="btnTagKey">備註</button>
-      <button type="button" class="key key-black" data-digit="7">7</button>
-      <button type="button" class="key key-black" data-digit="8">8</button>
-      <button type="button" class="key key-black" data-digit="9">9</button>
-      <button type="button" class="key key-brown key-op" data-op="/">÷</button>
-
-      <!-- Row 2 -->
-      <button type="button" class="key key-brown" data-action="percent">%</button>
-      <button type="button" class="key key-black" data-digit="4">4</button>
-      <button type="button" class="key key-black" data-digit="5">5</button>
-      <button type="button" class="key key-black" data-digit="6">6</button>
-      <button type="button" class="key key-brown key-op" data-op="*">×</button>
-
-      <!-- Row 3 -->
-      <button type="button" class="key key-brown key-small" data-action="ce">CE</button>
-      <button type="button" class="key key-black" data-digit="1">1</button>
-      <button type="button" class="key key-black" data-digit="2">2</button>
-      <button type="button" class="key key-black" data-digit="3">3</button>
-      <button type="button" class="key key-brown key-op" data-op="-">−</button>
-
-      <!-- Row 4 -->
-      <button type="button" class="key key-brown" data-action="clear">C</button>
-      <button type="button" class="key key-black" data-digit="0">0</button>
-      <button type="button" class="key key-brown key-dot" data-digit=".">·</button>
-      <button type="button" class="key key-yellow" data-action="commit" id="btnEquals">=</button>
-      <button type="button" class="key key-brown key-op" data-op="+">+</button>
-    </main>
-
-    <!-- Toast Bar with 1-tap Undo -->
+    <!-- Toast Bar (Top-anchored so it never blocks the keypad) -->
     <div class="toast" id="toast" role="status" aria-live="polite">
       <span class="toast-msg" id="toastMsg"></span>
       <button type="button" class="toast-undo" id="toastUndo">撤銷</button>
@@ -118,7 +115,7 @@
         <h2>設定你的總資產</h2>
       </div>
       <p class="modal-desc">
-        輸入你目前大約嘅總資產，之後每次收入或支出，只需按綠色掣講一句、打一句、或者用鍵盤輸入，總資產就會自動更新。
+        輸入你目前嘅總資產。之後可以直接撳鍵盤 + ↵、按左下角綠掣 <strong>S</strong> 用廣東話講、或者撳頂部/空白格打一句記帳。
       </p>
       <form id="onboardingForm">
         <label class="field-label" for="initAssetInput">目前總資產 (HK$)</label>
@@ -131,7 +128,7 @@
           placeholder="例如：50000"
           required
         />
-        <button type="submit" class="modal-btn modal-btn-yellow">開始記帳</button>
+        <button type="submit" class="modal-btn modal-btn-green">開始記帳</button>
       </form>
     </div>
   </div>
@@ -142,7 +139,10 @@
       <div class="drawer-handle"></div>
       <div class="drawer-header">
         <h3 id="drawerTitle">紀錄</h3>
-        <button type="button" class="drawer-close" id="drawerClose" aria-label="關閉">✕</button>
+        <div class="drawer-header-actions">
+          <button type="button" class="drawer-icon-btn" id="drawerSettingsBtn" title="設定與匯出">⚙</button>
+          <button type="button" class="drawer-close" id="drawerClose" aria-label="關閉">✕</button>
+        </div>
       </div>
       <div class="drawer-body" id="drawerBody"></div>
     </div>
