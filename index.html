@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=2" />
+  <link rel="stylesheet" href="./styles.css?v=3" />
 </head>
 <body>
   <div class="device-shell" id="app">
@@ -68,15 +68,15 @@
       <button type="button" class="cell cell-key" data-action="eval">=</button>
       <button type="button" class="cell cell-key" data-op="+">+</button>
 
-      <!-- Row 6: S (講), W (撤銷), [Blank / Tap to type], ↵ (確認) -->
+      <!-- Row 6: S (講), W (撤銷), [Blank], ↵ (打字記帳) -->
       <div class="cell cell-circle">
         <button type="button" class="circle-btn circle-green" id="btnVoice" aria-label="語音記帳 (講)">S</button>
       </div>
       <div class="cell cell-circle">
         <button type="button" class="circle-btn circle-orange" id="btnUndo" aria-label="撤銷 (W)">W</button>
       </div>
-      <button type="button" class="cell cell-blank" id="btnTypeTrigger" aria-label="打字記帳"></button>
-      <button type="button" class="cell cell-key cell-enter" data-action="commit" aria-label="確認記帳">
+      <div class="cell cell-blank" aria-hidden="true"></div>
+      <button type="button" class="cell cell-key cell-enter" id="btnTypeTrigger" aria-label="打字記帳">
         <svg viewBox="0 0 40 40" width="38" height="38" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
           <path d="M31 10 V25 H11" />
           <path d="M17 19 L10 25 L17 31" />
@@ -148,7 +148,7 @@
     </div>
   </div>
 
-  <script src="./parser.js?v=2"></script>
-  <script src="./app.js?v=2"></script>
+  <script src="./parser.js?v=3"></script>
+  <script src="./app.js?v=3"></script>
 </body>
 </html>
