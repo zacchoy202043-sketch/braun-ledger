@@ -164,7 +164,7 @@
       displayDigits.textContent = prettyExpr;
       applyDigitSizing(prettyExpr);
       displayStatus.classList.remove('listening');
-      displayStatus.textContent = keypadMode === 'income' ? '收入 (+) · 按 ↵ 確認' : '支出 (-) · 按 ↵ 確認';
+      displayStatus.textContent = keypadMode === 'income' ? '收入 (+) · 按 = 確認' : '支出 (-) · 按 = 確認';
     } else {
       const formatted = formatNumber(total);
       displayDigits.textContent = formatted;
@@ -345,10 +345,6 @@
         commitKeypadAmount();
       }
       return;
-    }
-
-    if (action === 'commit') {
-      commitKeypadAmount();
     }
   }
 
