@@ -184,11 +184,12 @@ body {
   font-weight: 400;
   cursor: pointer;
   touch-action: manipulation;
-  transition: background 0.07s ease;
+  transition: filter 0.06s ease;
 }
 
-.cell-key:active {
-  background: var(--grid-grey-active);
+.cell-key:active,
+.cell-key.is-pressed {
+  filter: brightness(0.8);
 }
 
 .cell-enter {
@@ -213,9 +214,10 @@ body {
   transition: transform 0.08s ease, filter 0.1s ease, background 0.15s ease;
 }
 
-.circle-btn:active {
-  transform: scale(0.93);
-  filter: brightness(0.92);
+.circle-btn:active,
+.circle-btn.is-pressed {
+  transform: scale(0.95);
+  filter: brightness(0.8);
 }
 
 .circle-black {
