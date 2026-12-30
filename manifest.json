@@ -1,0 +1,18 @@
+{
+  "name": "ET66 記帳",
+  "short_name": "ET66記帳",
+  "description": "極簡 Braun ET66 風格語音與文字總資產記帳 App",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#1c1c1a",
+  "theme_color": "#1c1c1a",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
