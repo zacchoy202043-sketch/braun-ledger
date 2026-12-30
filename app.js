@@ -696,6 +696,18 @@
 
   keypad.addEventListener('click', handleKeypadClick);
 
+  // Ensure reliable instant 20% darken feedback on iOS Safari & mobile touch
+  keypad.addEventListener('pointerdown', (e) => {
+    const btn = e.target.closest('button.cell-key, button.circle-btn');
+    if (btn) btn.classList.add('is-pressed');
+  });
+  const clearPressed = () => {
+    keypad.querySelectorAll('.is-pressed').forEach((el) => el.classList.remove('is-pressed'));
+  };
+  keypad.addEventListener('pointerup', clearPressed);
+  keypad.addEventListener('pointercancel', clearPressed);
+  keypad.addEventListener('pointerleave', clearPressed);
+
   drawerClose.addEventListener('click', closeDrawer);
   drawerSettingsBtn.addEventListener('click', openSettingsDrawer);
   drawerBackdrop.addEventListener('click', (e) => {
