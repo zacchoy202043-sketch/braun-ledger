@@ -4,19 +4,16 @@
   const DEFAULT_STATE = {
     initialized: false,
     initialAsset: 0,
-    transactions: [], // { id, type: 'expense'|'income'|'adjust', amount, signedAmount, note, category, timestamp }
+    transactions: [],
     soundEnabled: true
   };
 
   let state = loadState();
 
   // Keypad runtime state
-  let keypadExpr = ''; // e.g. "68" or "120*2"
-  let keypadMode = 'expense'; // 'expense' | 'income'
-  let pendingNote = '';
-  let pendingCategory = '';
+  let keypadExpr = '';
+  let keypadMode = 'expense'; // 'expense' (OUT) | 'income' (IN)
   let toastTimer = null;
-  let lastDeletedOrAddedId = null;
 
   // Speech recognition runtime
   let recognition = null;
@@ -24,22 +21,22 @@
   let audioCtx = null;
 
   // DOM refs
-  const lcdBezel = document.getElementById('lcdBezel');
-  const lcdModeLabel = document.getElementById('lcdModeLabel');
-  const lcdSubInfo = document.getElementById('lcdSubInfo');
-  const lcdDigits = document.getElementById('lcdDigits');
-  const lcdPreviewText = document.getElementById('lcdPreviewText');
-  const btnVoice = document.getElementById('btnVoice');
-  const btnQuickUndo = document.getElementById('btnQuickUndo');
-  const nlForm = document.getElementById('nlForm');
-  const nlInput = document.getElementById('nlInput');
+  const displayArea = document.getElementById('displayArea');
+  const monthVal = document.getElementById('monthVal');
+  const displayStatus = document.getElementById('displayStatus');
+  const displayDigits = document.getElementById('displayDigits');
   const btnLog = document.getElementById('btnLog');
   const btnAdj = document.getElementById('btnAdj');
   const btnStat = document.getElementById('btnStat');
   const btnModeToggle = document.getElementById('btnModeToggle');
-  const btnSet = document.getElementById('btnSet');
-  const btnTagKey = document.getElementById('btnTagKey');
+  const btnVoice = document.getElementById('btnVoice');
+  const btnUndo = document.getElementById('btnUndo');
+  const btnTypeTrigger = document.getElementById('btnTypeTrigger');
   const keypad = document.getElementById('keypad');
+  const nlBar = document.getElementById('nlBar');
+  const nlForm = document.getElementById('nlForm');
+  const nlInput = document.getElementById('nlInput');
+  const nlClose = document.getElementById('nlClose');
   const toast = document.getElementById('toast');
   const toastMsg = document.getElementById('toastMsg');
   const toastUndo = document.getElementById('toastUndo');
@@ -50,6 +47,7 @@
   const drawerTitle = document.getElementById('drawerTitle');
   const drawerBody = document.getElementById('drawerBody');
   const drawerClose = document.getElementById('drawerClose');
+  const drawerSettingsBtn = document.getElementById('drawerSettingsBtn');
 
   function loadState() {
     try {
@@ -124,54 +122,69 @@
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(pitch, audioCtx.currentTime);
       osc.frequency.exponentialRampToValueAtTime(160, audioCtx.currentTime + 0.025);
-      gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
       gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.028);
       osc.connect(gain);
       gain.connect(audioCtx.destination);
       osc.start();
       osc.stop(audioCtx.currentTime + 0.03);
     } catch {
-      // Ignore audio errors on restricted devices
+      // Ignore audio errors
     }
   }
 
-  function renderLCD(pulse = false) {
+  function applyDigitSizing(text) {
+    displayDigits.classList.remove('medium-font', 'small-font');
+    if (text.length > 11) {
+      displayDigits.classList.add('small-font');
+    } else if (text.length > 8) {
+      displayDigits.classList.add('medium-font');
+    }
+  }
+
+  function renderDisplay(pulse = false) {
     const total = getTotalAsset();
     const monthly = getMonthlySummary();
     const netSign = monthly.net > 0 ? '+' : '';
-    lcdSubInfo.textContent = `本月 ${netSign}${formatNumber(monthly.net)}`;
+    monthVal.textContent = `${netSign}${formatNumber(monthly.net)}`;
+
+    // Sync IN / OUT circle button
+    if (keypadMode === 'income') {
+      btnModeToggle.textContent = 'IN';
+      btnModeToggle.classList.remove('circle-orange');
+      btnModeToggle.classList.add('circle-green');
+    } else {
+      btnModeToggle.textContent = 'OUT';
+      btnModeToggle.classList.remove('circle-green');
+      btnModeToggle.classList.add('circle-orange');
+    }
 
     if (keypadExpr) {
-      const modeTag = keypadMode === 'income' ? 'INCOME (+)' : 'EXPENSE (-)';
-      lcdModeLabel.textContent = modeTag;
       const prettyExpr = keypadExpr.replace(/\*/g, '×').replace(/\//g, '÷');
-      lcdDigits.textContent = prettyExpr;
-      lcdDigits.classList.toggle('small-font', prettyExpr.length > 9);
-      const noteHint = pendingNote ? `備註：${pendingNote}` : '按 = 確認記帳';
-      lcdPreviewText.textContent = `${keypadMode === 'income' ? '收入' : '支出'}輸入中 · ${noteHint}`;
+      displayDigits.textContent = prettyExpr;
+      applyDigitSizing(prettyExpr);
+      displayStatus.classList.remove('listening');
+      displayStatus.textContent = keypadMode === 'income' ? '收入 (+) · 按 ↵ 確認' : '支出 (-) · 按 ↵ 確認';
     } else {
-      lcdModeLabel.textContent = 'TOTAL ASSET';
       const formatted = formatNumber(total);
-      lcdDigits.textContent = formatted;
-      lcdDigits.classList.toggle('small-font', formatted.length > 9);
+      displayDigits.textContent = formatted;
+      applyDigitSizing(formatted);
       if (!isListening) {
+        displayStatus.classList.remove('listening');
         const latest = state.transactions[0];
         if (latest) {
           const sign = latest.signedAmount >= 0 ? '+' : '-';
-          lcdPreviewText.textContent = `最近：${sign}${formatNumber(Math.abs(latest.signedAmount))} ${latest.note}`;
+          displayStatus.textContent = `${sign}${formatNumber(Math.abs(latest.signedAmount))} ${latest.note}`;
         } else {
-          lcdPreviewText.textContent = '就緒 · 按綠掣講一句或直接打字';
+          displayStatus.textContent = '';
         }
       }
     }
 
-    btnModeToggle.textContent = keypadMode === 'income' ? '收入+' : '支出−';
-    btnModeToggle.classList.toggle('mode-income', keypadMode === 'income');
-
     if (pulse) {
-      lcdDigits.classList.remove('pulse');
-      void lcdDigits.offsetWidth;
-      lcdDigits.classList.add('pulse');
+      displayDigits.classList.remove('pulse');
+      void displayDigits.offsetWidth;
+      displayDigits.classList.add('pulse');
     }
   }
 
@@ -182,7 +195,7 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       toast.classList.remove('show');
-    }, 4200);
+    }, 3800);
   }
 
   function addTransaction({ type, amount, signedAmount, note, category }) {
@@ -196,22 +209,28 @@
       timestamp: Date.now()
     };
     state.transactions.unshift(tx);
-    lastDeletedOrAddedId = tx.id;
     saveState();
-    renderLCD(true);
+    renderDisplay(true);
 
     const sign = tx.signedAmount >= 0 ? '+' : '-';
     showToast(`已記帳：${sign}$${formatNumber(tx.amount)} · ${tx.note}`, true);
   }
 
-  function undoLastTransaction() {
+  function undoOrClear() {
+    if (keypadExpr) {
+      // If user is mid-typing, W clears the typed expression first
+      keypadExpr = '';
+      playClick(420);
+      renderDisplay();
+      return;
+    }
     if (state.transactions.length === 0) {
       showToast('目前未有任何紀錄可撤銷', false);
       return;
     }
     const removed = state.transactions.shift();
     saveState();
-    renderLCD(true);
+    renderDisplay(true);
     playClick(360);
     const sign = removed.signedAmount >= 0 ? '+' : '-';
     showToast(`已撤銷：${sign}$${formatNumber(removed.amount)} ${removed.note}`, false);
@@ -234,7 +253,6 @@
     return true;
   }
 
-  // Safe arithmetic evaluator for keypad expressions like "120*2+15"
   function evalMathExpr(expr) {
     const cleaned = expr.replace(/[^0-9+\-*/.]/g, '');
     if (!cleaned) return null;
@@ -248,8 +266,32 @@
     }
   }
 
+  function commitKeypadAmount() {
+    if (!keypadExpr) {
+      openNlBar();
+      return;
+    }
+    const val = evalMathExpr(keypadExpr);
+    if (val === null || val <= 0) {
+      showToast('金額需大於 0', false);
+      return;
+    }
+    const amount = Math.abs(val);
+    const type = keypadMode;
+    const signedAmount = type === 'income' ? amount : -amount;
+    addTransaction({
+      type,
+      amount,
+      signedAmount,
+      note: type === 'income' ? '收入' : '支出',
+      category: type === 'income' ? '收入' : '其他'
+    });
+    keypadExpr = '';
+    renderDisplay(true);
+  }
+
   function handleKeypadClick(e) {
-    const btn = e.target.closest('button.key');
+    const btn = e.target.closest('button[data-digit], button[data-op], button[data-action]');
     if (!btn) return;
 
     const digit = btn.dataset.digit;
@@ -271,16 +313,15 @@
         if (keypadExpr === '0') keypadExpr = digit;
         else keypadExpr += digit;
       }
-      renderLCD();
+      renderDisplay();
       return;
     }
 
     if (op) {
       if (!keypadExpr) {
-        // Pressing + or - when empty switches income/expense mode quickly!
         if (op === '+') keypadMode = 'income';
         if (op === '-') keypadMode = 'expense';
-        renderLCD();
+        renderDisplay();
         return;
       }
       if (/[+\-*/]$/.test(keypadExpr)) {
@@ -288,72 +329,46 @@
       } else {
         keypadExpr += op;
       }
-      renderLCD();
+      renderDisplay();
       return;
     }
 
-    if (action === 'clear') {
-      keypadExpr = '';
-      pendingNote = '';
-      pendingCategory = '';
-      renderLCD();
-      return;
-    }
-
-    if (action === 'ce') {
-      keypadExpr = keypadExpr.slice(0, -1);
-      renderLCD();
-      return;
-    }
-
-    if (action === 'percent') {
-      const val = evalMathExpr(keypadExpr);
-      if (val !== null) {
-        keypadExpr = String(Math.round(val) / 100);
-        renderLCD();
+    if (action === 'eval') {
+      if (!keypadExpr) return;
+      if (/[+\-*/]/.test(keypadExpr)) {
+        const val = evalMathExpr(keypadExpr);
+        if (val !== null) {
+          keypadExpr = String(val);
+          renderDisplay(true);
+        }
+      } else {
+        commitKeypadAmount();
       }
-      return;
-    }
-
-    if (action === 'note') {
-      openQuickNoteDrawer();
       return;
     }
 
     if (action === 'commit') {
-      if (!keypadExpr) {
-        openLogDrawer();
-        return;
-      }
-      const val = evalMathExpr(keypadExpr);
-      if (val === null || val <= 0) {
-        showToast('金額需大於 0', false);
-        return;
-      }
-      const amount = Math.abs(val);
-      const type = keypadMode;
-      const signedAmount = type === 'income' ? amount : -amount;
-      addTransaction({
-        type,
-        amount,
-        signedAmount,
-        note: pendingNote || (type === 'income' ? '快速收入' : '快速支出'),
-        category: pendingCategory || (type === 'income' ? '收入' : '其他')
-      });
-      keypadExpr = '';
-      pendingNote = '';
-      pendingCategory = '';
-      keypadMode = 'expense'; // reset to default expense after logging
-      renderLCD(true);
+      commitKeypadAmount();
     }
+  }
+
+  // Quick Natural Language Input Bar
+  function openNlBar() {
+    nlBar.classList.remove('hidden');
+    setTimeout(() => nlInput.focus(), 40);
+  }
+
+  function closeNlBar() {
+    nlBar.classList.add('hidden');
+    nlInput.blur();
   }
 
   // Voice Recognition (Cantonese zh-HK)
   function toggleVoice() {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRec) {
-      showToast('呢個瀏覽器未支援語音辨識，建議用 Safari / Chrome 或直接打字', false);
-      nlInput.focus();
+      showToast('瀏覽器未支援語音，已為你打開文字輸入', false);
+      openNlBar();
       return;
     }
 
@@ -374,7 +389,8 @@
     recognition.onstart = () => {
       isListening = true;
       btnVoice.classList.add('listening');
-      lcdPreviewText.textContent = '● 聆聽中… 請講「食飯用咗 68 蚊」';
+      displayStatus.classList.add('listening');
+      displayStatus.textContent = '● 聆聽中…';
     };
 
     recognition.onresult = (event) => {
@@ -389,31 +405,31 @@
       }
       const display = (finalTranscript || interim).trim();
       if (display) {
-        lcdPreviewText.textContent = `🎙 ${display}`;
-        nlInput.value = display;
+        displayStatus.textContent = display;
       }
     };
 
     recognition.onerror = (event) => {
       isListening = false;
       btnVoice.classList.remove('listening');
+      displayStatus.classList.remove('listening');
       if (event.error === 'not-allowed') {
         showToast('請允許麥克風權限以使用語音記帳', false);
       } else if (event.error !== 'aborted') {
-        showToast('聽唔清楚，請再講一次或直接打字', false);
+        showToast('聽唔清楚，請再講一次或按空白格打字', false);
       }
-      renderLCD();
+      renderDisplay();
     };
 
     recognition.onend = () => {
       isListening = false;
       btnVoice.classList.remove('listening');
-      const text = (finalTranscript || nlInput.value).trim();
+      displayStatus.classList.remove('listening');
+      const text = finalTranscript.trim();
       if (text) {
-        const ok = handleNaturalLanguage(text);
-        if (ok) nlInput.value = '';
+        handleNaturalLanguage(text);
       } else {
-        renderLCD();
+        renderDisplay();
       }
     };
 
@@ -425,7 +441,7 @@
     }
   }
 
-  // Drawer helpers
+  // Drawers
   function openDrawer(title, htmlContent) {
     drawerTitle.textContent = title;
     drawerBody.innerHTML = htmlContent;
@@ -445,7 +461,7 @@
   function openLogDrawer() {
     playClick(640);
     if (state.transactions.length === 0) {
-      openDrawer('流水帳 (LOG)', '<div class="empty-state">暫時未有任何記帳紀錄。<br/>按綠色掣講一句試下！</div>');
+      openDrawer('流水帳 (L)', '<div class="empty-state">暫時未有任何記帳紀錄。<br/>按左下角綠掣 <strong>S</strong> 講一句試下！</div>');
       return;
     }
 
@@ -478,7 +494,7 @@
         const id = btn.dataset.delId;
         state.transactions = state.transactions.filter((t) => t.id !== id);
         saveState();
-        renderLCD(true);
+        renderDisplay(true);
         openLogDrawer();
       });
     });
@@ -488,15 +504,15 @@
     playClick(640);
     const current = getTotalAsset();
     openDrawer(
-      '對數 / 校正總資產 (ADJ)',
+      '對數 / 校正總資產 (A)',
       `
       <p class="modal-desc">
-        如果發現 App 顯示嘅總資產（$${formatNumber(current)}）同你真實戶口有出入，直接輸入目前真實總資產，系統會自動補一筆差額紀錄。
+        目前顯示總資產為 <strong>$${formatNumber(current)}</strong>。輸入你真實戶口總資產，系統會自動補一筆差額紀錄。
       </p>
       <form id="adjForm">
         <label class="field-label" for="adjInput">真實總資產 (HK$)</label>
         <input type="number" step="any" inputmode="decimal" id="adjInput" class="modal-input" value="${current}" required />
-        <button type="submit" class="modal-btn modal-btn-yellow">確認校正</button>
+        <button type="submit" class="modal-btn modal-btn-green">確認校正</button>
       </form>
       `
     );
@@ -553,16 +569,16 @@
       : '<div class="empty-state">本月未有支出分類數據</div>';
 
     openDrawer(
-      '本月收支統計 (STAT)',
+      '本月收支統計 (S)',
       `
       <div class="stat-grid">
         <div class="stat-card">
-          <div class="stat-label">本月總支出</div>
-          <div class="stat-val" style="color:#e26d5c;">-$${formatNumber(m.expense)}</div>
+          <div class="stat-label">本月總支出 (OUT)</div>
+          <div class="stat-val" style="color:#d94418;">-$${formatNumber(m.expense)}</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">本月總收入</div>
-          <div class="stat-val" style="color:#8cc252;">+$${formatNumber(m.income)}</div>
+          <div class="stat-label">本月總收入 (IN)</div>
+          <div class="stat-val" style="color:#218c32;">+$${formatNumber(m.income)}</div>
         </div>
       </div>
       <div class="field-label">本月支出分類</div>
@@ -571,51 +587,10 @@
     );
   }
 
-  function openQuickNoteDrawer() {
-    const quickTags = ['飲食', '交通', '購物', '娛樂', '居住', '薪金', '其他'];
-    const chipsHtml = quickTags
-      .map(
-        (t) =>
-          `<button type="button" class="chip ${pendingCategory === t ? 'active' : ''}" data-chip="${t}">${t}</button>`
-      )
-      .join('');
-
-    openDrawer(
-      '為鍵盤輸入加備註',
-      `
-      <form id="noteForm">
-        <label class="field-label">快速分類</label>
-        <div class="chip-grid">${chipsHtml}</div>
-        <label class="field-label" for="noteInput">備註內容（選填）</label>
-        <input type="text" id="noteInput" class="modal-input" placeholder="例如：拉麵、搭的士" value="${escapeHtml(pendingNote)}" />
-        <button type="submit" class="modal-btn modal-btn-yellow">套用</button>
-      </form>
-      `
-    );
-
-    drawerBody.querySelectorAll('.chip').forEach((chip) => {
-      chip.addEventListener('click', () => {
-        pendingCategory = chip.dataset.chip;
-        if (!document.getElementById('noteInput').value) {
-          document.getElementById('noteInput').value = pendingCategory;
-        }
-        drawerBody.querySelectorAll('.chip').forEach((c) => c.classList.remove('active'));
-        chip.classList.add('active');
-      });
-    });
-
-    document.getElementById('noteForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      pendingNote = document.getElementById('noteInput').value.trim();
-      closeDrawer();
-      renderLCD();
-    });
-  }
-
   function openSettingsDrawer() {
     playClick(640);
     openDrawer(
-      '設定與備份 (SET)',
+      '設定與備份',
       `
       <div class="settings-stack">
         <div class="setting-row">
@@ -624,8 +599,8 @@
             ${state.soundEnabled ? '已開啟' : '已靜音'}
           </button>
         </div>
-        <button type="button" class="modal-btn modal-btn-sage" id="exportCsvBtn">匯出 CSV 紀錄</button>
-        <button type="button" class="modal-btn modal-btn-red" id="resetAllBtn">重設所有資料與初始資產</button>
+        <button type="button" class="modal-btn modal-btn-black" id="exportCsvBtn">匯出 CSV 紀錄</button>
+        <button type="button" class="modal-btn modal-btn-orange" id="resetAllBtn">重設所有資料與初始資產</button>
       </div>
       `
     );
@@ -649,7 +624,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `et66-ledger-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `ledger-${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
       showToast('已匯出 CSV 檔案', false);
@@ -688,7 +663,7 @@
     saveState();
     onboardingModal.classList.add('hidden');
     playClick(760);
-    renderLCD(true);
+    renderDisplay(true);
     showToast(`總資產已設為 $${formatNumber(state.initialAsset)}`, false);
   });
 
@@ -698,37 +673,41 @@
     if (!val) return;
     if (handleNaturalLanguage(val)) {
       nlInput.value = '';
-      nlInput.blur();
+      closeNlBar();
     }
   });
 
-  btnVoice.addEventListener('click', toggleVoice);
-  btnQuickUndo.addEventListener('click', undoLastTransaction);
-  toastUndo.addEventListener('click', () => {
-    toast.classList.remove('show');
-    undoLastTransaction();
-  });
+  nlClose.addEventListener('click', closeNlBar);
+  displayArea.addEventListener('click', openNlBar);
+  btnTypeTrigger.addEventListener('click', openNlBar);
 
-  lcdBezel.addEventListener('click', openLogDrawer);
   btnLog.addEventListener('click', openLogDrawer);
   btnAdj.addEventListener('click', openAdjustDrawer);
   btnStat.addEventListener('click', openStatDrawer);
-  btnSet.addEventListener('click', openSettingsDrawer);
   btnModeToggle.addEventListener('click', () => {
     playClick(640);
     keypadMode = keypadMode === 'expense' ? 'income' : 'expense';
-    renderLCD();
+    renderDisplay();
+  });
+
+  btnVoice.addEventListener('click', toggleVoice);
+  btnUndo.addEventListener('click', undoOrClear);
+  toastUndo.addEventListener('click', () => {
+    toast.classList.remove('show');
+    keypadExpr = '';
+    undoOrClear();
   });
 
   keypad.addEventListener('click', handleKeypadClick);
 
   drawerClose.addEventListener('click', closeDrawer);
+  drawerSettingsBtn.addEventListener('click', openSettingsDrawer);
   drawerBackdrop.addEventListener('click', (e) => {
     if (e.target === drawerBackdrop) closeDrawer();
   });
 
   // Boot
-  renderLCD();
+  renderDisplay();
   if (!state.initialized) {
     showOnboarding();
   }
